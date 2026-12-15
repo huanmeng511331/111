@@ -1,0 +1,27 @@
+# 待办事项应用主配置（敏感项通过环境变量注入，禁止写入明文凭证）
+spring:
+  application:
+    name: todo-app
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 数据库连接地址（环境变量覆盖：MYSQL_HOST/MYSQL_PORT/MYSQL_DATABASE）
+    url: "jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:todo_app}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&connectTimeout=3000&socketTimeout=5000"
+    username: ${MYSQL_USERNAME:todo_app}
+    password: ${MYSQL_PASSWORD:todo_app}
+    hikari:
+      # 连接池超时上限，防止慢 SQL 拖垮线程池（系分 6.3）
+      connection-timeout: 3000
+      maximum-pool-size: 10
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+server:
+  port: 8080
+
+todo:
+  # 应急止损开关：配置中心可动态下线 /api/todo/items（系分 7.3）
+  create:
+    enabled: true
