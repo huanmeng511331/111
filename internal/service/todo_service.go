@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"todo-service/internal/errcode"
+	"todo-service/internal/metrics"
 	"todo-service/internal/model"
 	"todo-service/internal/repository"
 )
@@ -30,18 +31,18 @@ type TodoService interface {
 
 // TodoServiceImpl 待办事项服务实现。
 type TodoServiceImpl struct {
-	repo TodoRepository
-	now  func() time.Time
-}
-
-// TodoRepository 服务层依赖的最小仓储能力（与 repository.TodoRepository 兼容）。
-type TodoRepository interface {
-	Insert(ctx context.Context, item *model.TodoItem) (int64, error)
+	repo    repository.TodoRepository
+	now     func() time.Time
+	metrics *metrics.Registry
 }
 
 // NewTodoService 创建待办事项服务实例。
-func NewTodoService(repo repository.TodoRepository) *TodoServiceImpl {
-	return &TodoServiceImpl{repo: repo, now: time.Now}
+func NewTodoService(repo repository.TodoRepository, registries ...*metrics.Registry) *TodoServiceImpl {
+	svc := &TodoServiceImpl{repo: repo, now: time.Now}
+	if len(registries) > 0 {
+		svc.metrics = registries[0]
+	}
+	return svc
 }
 
 // CreateTodo 校验入参、填充审计字段并持久化待办事项。
@@ -83,10 +84,15 @@ func (s *TodoServiceImpl) CreateTodo(ctx context.Context, req *model.CreateTodoR
 		Version:     initialVersion,
 	}
 
+	started := time.Now()
 	id, err := s.repo.Insert(ctx, item)
+	s.metrics.ObserveDBDuration(time.Since(started))
 	if err != nil {
-		return nil, errcode.InternalErrorError()
+		s.metrics.IncDBInsert(false)
+		// 保留仓储根因供上层记录日志，对外仍只暴露 TODO_005 与通用提示。
+		return nil, errcode.InternalErrorWithCause(err)
 	}
+	s.metrics.IncDBInsert(true)
 
 	return &model.CreateTodoResponse{
 		TodoID:      id,

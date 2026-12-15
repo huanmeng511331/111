@@ -27,4 +27,13 @@
 
 出参：`{result, msg, data}`，成功 `result=OK`、`msg=SUCCESS`，`data` 含 `todoId`、`title`、`description`、`gmtCreate`。
 
-错误码：`TODO_001` 参数校验失败、`TODO_002` 事项名称不合法、`TODO_003` 事项描述超长、`TODO_004` 登录态校验失败、`TODO_005` 系统内部错误。
+错误码：`TODO_001` 参数校验失败、`TODO_002` 事项名称不合法、`TODO_003` 事项描述超长、`TODO_004` 登录态校验失败、`TODO_005` 系统内部错误、`TODO_006` 请求方法不支持、`TODO_007` 请求过于频繁、`TODO_008` 功能维护中。
+
+## 鉴权与保护
+
+- 身份认证：`internal/auth` 校验网关注入的 `X-Tenant-Id` / `X-Creator-Id` / `X-Auth-Timestamp` / `X-Auth-Signature`（HMAC-SHA256，密钥来自 `TODO_AUTH_SECRET`），签名缺失、伪造或时间戳超过 5 分钟偏差均返回 `TODO_004`。
+- 方法校验：仅允许 `POST`，其他方法返回 `TODO_006`。
+- 限流：`internal/ratelimit` 按 `tenantId:creatorId` 令牌桶限流（10 QPS），超限返回 `TODO_007`。
+- 功能开关：`internal/feature` 支持环境变量 `TODO_FEATURE_ENABLED` 与运行期开关文件 `TODO_FEATURE_SWITCH_FILE`，关闭时返回 `TODO_008`。
+- 可观测性：`internal/metrics` 采集请求结果码分布、耗时与 DB 写入次数/耗时，通过 `/metrics` 以 JSON 暴露；日志使用 `log/slog` 分级输出（成功 INFO、业务拒绝 WARN、系统异常 ERROR），含 tenantId/creatorId/requestId 且不打印 description 全文。
+- 服务端：自定义 `http.Server` 设置 ReadHeader/Read/Write/Idle 超时，并支持 SIGINT/SIGTERM 优雅关闭。
