@@ -1,6 +1,7 @@
 package com.antdigital.todoapp.todo.service.impl;
 
 import com.antdigital.todoapp.common.constant.CommonResultCodeEnum;
+import com.antdigital.todoapp.common.constant.DateConstants;
 import com.antdigital.todoapp.common.exception.BusinessException;
 import com.antdigital.todoapp.todo.api.request.TodoItemCreateRequest;
 import com.antdigital.todoapp.todo.constant.TodoConstants;
@@ -9,12 +10,11 @@ import com.antdigital.todoapp.todo.dao.entity.TodoItemDO;
 import com.antdigital.todoapp.todo.dao.mapper.TodoItemMapper;
 import com.antdigital.todoapp.todo.service.TodoItemService;
 import com.antdigital.todoapp.todo.service.dto.TodoItemCreateResult;
+import java.time.LocalDateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
-
-import java.time.LocalDateTime;
 
 /**
  * 待办事项业务服务实现
@@ -107,7 +107,8 @@ public class TodoItemServiceImpl implements TodoItemService {
     }
 
     private TodoItemDO buildTodoItemDO(TodoItemCreateRequest request, String userId) {
-        LocalDateTime now = LocalDateTime.now();
+        // 显式固定业务时区，与 JDBC serverTimezone=Asia/Shanghai 对齐，避免容器 JVM 默认时区（如 UTC）导致落库时间偏移
+        LocalDateTime now = LocalDateTime.now(DateConstants.DEFAULT_ZONE_ID);
         TodoItemDO todoItemDO = new TodoItemDO();
         todoItemDO.setName(request.getName());
         todoItemDO.setDescription(request.getDescription());

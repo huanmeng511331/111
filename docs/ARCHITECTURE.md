@@ -27,7 +27,7 @@ application.yml < 环境变量 < 启动参数
 
 敏感配置（DB 密码）通过环境变量注入（MYSQL_HOST / MYSQL_PORT / MYSQL_DATABASE / MYSQL_USERNAME / MYSQL_PASSWORD），禁止写入明文凭证。
 
-模块配置：`todo.create.enabled`（应急止损开关，可由配置中心动态下线 /api/todo/items）。
+模块配置：`todo.create.enabled`（应急止损开关，关闭后 /api/todo/items 快速拒绝；变更需重启/滚动发布生效，当前未接入配置中心动态刷新）。
 
 ## 错误处理
 
@@ -41,6 +41,12 @@ application.yml < 环境变量 < 启动参数
 - MyBatis 全部使用 #{} 预编译参数绑定，禁止 ${} 拼接
 - 日志不输出 description 全文（仅长度与前 16 字符摘要）；不输出 SQL 明文参数
 - 参数校验双层：Controller JSR-303 注解（PARAM_ERROR）+ Service 业务规则兜底（TODO_001~003）
+- 生产经由内部统一登录网关访问，网关须剥离客户端伪造的 X-User-Id / X-Trace-Id 同名请求头（防绕过网关伪造身份）
+
+## 监控埋点
+
+- Micrometer（spring-boot-starter-actuator）：`todo.create.request`（Counter，tag code=结果码）/ `todo.create.request.duration`（Timer），详见 docs/modules/todo/README.md
+- 日志 traceId：LoginUserInterceptor 写入 MDC（网关注入 X-Trace-Id，缺失时自行生成），logging.pattern.level 携带 traceId
 
 ## 测试策略
 

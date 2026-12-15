@@ -5,8 +5,10 @@ spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     # 数据库连接地址（环境变量覆盖：MYSQL_HOST/MYSQL_PORT/MYSQL_DATABASE）
+    # useSSL=false 为内网明文传输部署决策；如需启用 TLS：改为 useSSL=true 并按环境配置证书
     url: "jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:todo_app}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&connectTimeout=3000&socketTimeout=5000"
     username: ${MYSQL_USERNAME:todo_app}
+    # 开发默认回退凭证仅用于本地联调；生产走 prod profile（无默认回退，仅环境变量注入）
     password: ${MYSQL_PASSWORD:todo_app}
     hikari:
       # 连接池超时上限，防止慢 SQL 拖垮线程池（系分 6.3）
@@ -21,7 +23,21 @@ mybatis:
 server:
   port: 8080
 
+# 日志携带 MDC traceId（LoginUserInterceptor 注入；系分 6.5：access log 带 traceId/userId）
+logging:
+  pattern:
+    level: "%5p [%X{traceId:-}]"
+
 todo:
-  # 应急止损开关：配置中心可动态下线 /api/todo/items（系分 7.3）
+  # 应急止损开关：关闭后 /api/todo/items 快速拒绝；变更需重启/滚动发布生效（未接入配置中心动态刷新）
   create:
     enabled: true
+
+---
+# 生产 profile：数据库密码仅允许环境变量 MYSQL_PASSWORD 注入，移除开发默认回退
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    password: ${MYSQL_PASSWORD}

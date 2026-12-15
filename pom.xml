@@ -29,6 +29,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
+        <!-- 监控埋点（Micrometer 指标 + Actuator；系分 6.5/7.1：调用量/成功率/耗时/TODO_999 计数） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
         <!-- 参数校验（JSR-303） -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
