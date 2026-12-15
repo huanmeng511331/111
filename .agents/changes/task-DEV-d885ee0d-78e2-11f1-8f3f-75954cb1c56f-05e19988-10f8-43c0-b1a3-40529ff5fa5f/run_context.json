@@ -1,0 +1,50 @@
+{
+  "task_id": "task-DEV-d885ee0d-78e2-11f1-8f3f-75954cb1c56f-05e19988-10f8-43c0-b1a3-40529ff5fa5f",
+  "stage": "review",
+  "node": "代码评审",
+  "skill": "dtazziboot-java-code-review",
+  "date": "2026-12-15",
+  "reviewed_commit": "b29a9b9",
+  "language_note": "仓库为 Go 1.23 单体工程，本次变更无 .java 文件；按 Java 规则集 Go 等价语义完成审查",
+  "java_files_reviewed": 0,
+  "go_files_reviewed": 8,
+  "blocker_count": 3,
+  "issue_counts": {
+    "P0": 3,
+    "P1": 5,
+    "P2": 7
+  },
+  "blockers": [
+    {
+      "level": "P0",
+      "id": "P0-1",
+      "rule": "S8.1/REQ-2",
+      "location": "internal/handler/todo_handler.go:65-73",
+      "summary": "无登录态认证拦截器，仅凭 X-Tenant-Id / X-Creator-Id 请求头非空即信任身份，任意调用方可伪造租户与创建人；系分 §6.4.2.3 要求全局统一拦截器校验登录态。"
+    },
+    {
+      "level": "P0",
+      "id": "P0-2",
+      "rule": "G16.1/REQ-11",
+      "location": "internal/handler/todo_handler.go:24-135, main.go:16-45",
+      "summary": "核心链路无成功率/耗时/错误码分布/DB 写入耗时埋点与结构化日志，违反系分 §6.5、§7.1 可监控要求。"
+    },
+    {
+      "level": "P0",
+      "id": "P0-3",
+      "rule": "G16.4/G16.2/REQ-11",
+      "location": "internal/service/todo_service.go:86-89, internal/handler/todo_handler.go:103-108",
+      "summary": "仓储原始错误被替换为 InternalErrorError() 丢弃根因，handler 日志无法定位 DB 异常原因；BizError 分支完全不打日志。"
+    }
+  ],
+  "merge_recommendation": "阻止合并",
+  "dynamic_verification": {
+    "toolchain": "go/gofmt 不可用（command not found）",
+    "result": "降级为静态审查；未复验 go build / go vet / go test（impl.md 声称已通过）",
+    "repo_modified": false
+  },
+  "artifacts": {
+    "report": ".agents/20261215-目标_帮助用户记录日常待办事项_核心功能/cr_report.md",
+    "checklist": ".agents/20261215-目标_帮助用户记录日常待办事项_核心功能/2026-12-15-todo-create-cr-checklist.md"
+  }
+}
